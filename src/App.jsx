@@ -716,9 +716,10 @@ const SectionTitle = ({ children, subtitle }) => (
   <div className="mb-12 text-center reveal-on-scroll">
     <h2 className="text-3xl md:text-4xl font-bold text-white mb-2 relative inline-block group cursor-default">
       <span className="text-[#0A74DA] font-mono mr-2 opacity-50 group-hover:opacity-100 transition-opacity">&lt;</span>
-      <span className="bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400 group-hover:to-[#0A74DA] transition-all duration-300">
-        {children}
-      </span>
+      <AnimatedName 
+        text={children}
+        className="bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400 group-hover:to-[#0A74DA] transition-all duration-300 block"
+      />
       <span className="text-[#0A74DA] font-mono ml-2 opacity-50 group-hover:opacity-100 transition-opacity">/&gt;</span>
     </h2>
     {subtitle && <p className="text-gray-400 mt-2 max-w-2xl mx-auto">{subtitle}</p>}
@@ -785,6 +786,99 @@ const ServiceCard = ({ title, desc, icon: Icon }) => (
     <p className="text-gray-400 text-sm leading-relaxed">{desc}</p>
   </div>
 );
+
+/**
+ * ------------------------------------------------------------------
+ * ANIMATED NAME COMPONENT (Japanese ↔ English Transition)
+ * ------------------------------------------------------------------
+ */
+const AnimatedName = ({ text, className = '', isLarge = false }) => {
+  const [displayText, setDisplayText] = useState(text);
+  const [isHovering, setIsHovering] = useState(false);
+  const [charStates, setCharStates] = useState(text.split('').map(() => false));
+  const intervalRef = useRef(null);
+  const timeoutRef = useRef(null);
+  
+  // Japanese katakana mapping for each character
+  const japaneseMap = {
+    'M': 'マ', 'a': 'ア', 'n': 'ン', 't': 'ト', 'r': 'ラ', 'i': 'イ', 'p': 'プ', 'g': 'グ', 'd': 'ド',
+    'A': 'ア', 'b': 'ブ', 'h': 'ハ', 'v': 'ヴ'
+  };
+  
+  const handleMouseEnter = () => {
+    setIsHovering(true);
+    let currentIndex = 0;
+    const chars = text.split('');
+    
+    const animate = () => {
+      if (currentIndex < chars.length) {
+        // Show Japanese character first
+        setDisplayText(
+          chars
+            .map((char, idx) => {
+              if (idx < currentIndex) return char; // Already transitioned
+              if (idx === currentIndex) return japaneseMap[char] || char; // Show japanese
+              return char;
+            })
+            .join('')
+        );
+        
+        currentIndex++;
+        timeoutRef.current = setTimeout(animate, 80);
+      }
+    };
+    
+    animate();
+  };
+  
+  const handleMouseLeave = () => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    
+    // Reverse transition back to English
+    let reverseIndex = text.length - 1;
+    const chars = text.split('');
+    
+    const reverseAnimate = () => {
+      if (reverseIndex >= 0) {
+        setDisplayText(
+          chars
+            .map((char, idx) => {
+              if (idx >= reverseIndex) return char;
+              return japaneseMap[char] || char;
+            })
+            .join('')
+        );
+        reverseIndex--;
+        timeoutRef.current = setTimeout(reverseAnimate, 80);
+      } else {
+        setDisplayText(text);
+        setIsHovering(false);
+      }
+    };
+    
+    reverseAnimate();
+  };
+  
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, []);
+  
+  return (
+    <span
+      className={`${className} inline-block cursor-pointer transition-all duration-300 ${
+        isHovering ? 'text-[#00d4ff] drop-shadow-[0_0_8px_rgba(0,212,255,0.5)]' : ''
+      }`}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
+      {displayText}
+    </span>
+  );
+};
 
 /**
  * ------------------------------------------------------------------
@@ -1005,16 +1099,20 @@ export default function App() {
             <p className="font-mono text-sm md:text-base text-[#0A74DA] font-semibold tracking-widest">WELCOME TO MY PORTFOLIO</p>
           </div>
           
-          {/* Main headline with gradient */}
+          {/* Main headline with gradient and animated names */}
           <h1 className="text-6xl sm:text-7xl lg:text-8xl font-black mb-6 leading-tight animate-fade-in-up tracking-tighter">
             <span className="inline-block">
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-white via-white to-[#0A74DA] animate-gradient-shift">
-                Mantripragada
-              </span>
+              <AnimatedName 
+                text="Mantripragada"
+                className="bg-clip-text text-transparent bg-gradient-to-r from-white via-white to-[#0A74DA] animate-gradient-shift block"
+              />
             </span>
             <br />
-            <span className="inline-block bg-clip-text text-transparent bg-gradient-to-r from-[#0A74DA] to-white">
-              Abhinav
+            <span className="inline-block">
+              <AnimatedName 
+                text="Abhinav"
+                className="bg-clip-text text-transparent bg-gradient-to-r from-[#0A74DA] to-white block"
+              />
             </span>
           </h1>
 
@@ -1248,7 +1346,7 @@ const developer = {
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[#0A74DA]/5 rounded-full blur-[100px] pointer-events-none"></div>
         <div className="max-w-5xl mx-auto relative z-10">
           <h3 className="text-2xl font-bold text-white mb-12 text-center flex items-center justify-center gap-2 reveal-on-scroll">
-            <span className="text-[#0A74DA]">04.</span> What I Offer
+            <span className="text-[#0A74DA]">04.</span> <AnimatedName text="What I Offer" className="inline-block" />
           </h3>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <ServiceCard 
@@ -1312,8 +1410,8 @@ const developer = {
       {/* CONTACT SECTION */}
       <section id="contact" className="py-24 px-4 text-center relative overflow-hidden">
         <div className="max-w-2xl mx-auto relative z-10">
-          <p className="font-mono text-[#0A74DA] mb-4 reveal-on-scroll">06. What's Next?</p>
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-6 reveal-on-scroll">Get In Touch</h2>
+          <p className="font-mono text-[#0A74DA] mb-4 reveal-on-scroll">06. <AnimatedName text="What's Next?" className="inline-block" /></p>
+          <h2 className="text-4xl md:text-5xl font-bold text-white mb-6 reveal-on-scroll"><AnimatedName text="Get In Touch" className="inline-block" /></h2>
           <p className="text-gray-400 text-lg mb-10 reveal-on-scroll">
             I'm currently looking for new opportunities and challenges. Whether you have a question, a project idea, or just want to say hi, my inbox is always open.
           </p>
